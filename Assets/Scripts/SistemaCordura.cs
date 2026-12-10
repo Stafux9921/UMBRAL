@@ -20,6 +20,7 @@ public class SistemaCordura : MonoBehaviour
     public float duracionMensaje = 4f;
 
     Coroutine ocultarMensaje;
+    public event System.Action AlColapsar;
 
     void Start()
     {
@@ -35,7 +36,8 @@ public class SistemaCordura : MonoBehaviour
 
         if (corduraActual <= 0f)
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            if (AlColapsar != null) AlColapsar.Invoke();
+            else SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }
 

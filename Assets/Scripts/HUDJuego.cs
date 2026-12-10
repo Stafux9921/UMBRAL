@@ -39,6 +39,8 @@ public class HUDJuego : MonoBehaviour
 
     public bool LecturaAbierta => panelLectura != null && panelLectura.activeSelf;
     public bool JuegoTerminado { get; private set; }
+    public System.Action ReintentoEnPuntoSeguro { get; set; }
+    public RectTransform Raiz => raiz;
 
     void Awake()
     {
@@ -203,6 +205,13 @@ public class HUDJuego : MonoBehaviour
     /// <summary>Vuelve a cargar la escena desde cero.</summary>
     public void Reiniciar()
     {
+        if (ReintentoEnPuntoSeguro != null)
+        {
+            JuegoTerminado = false;
+            panelMuerte.SetActive(false);
+            ReintentoEnPuntoSeguro();
+            return;
+        }
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
@@ -210,7 +219,7 @@ public class HUDJuego : MonoBehaviour
 
     void CrearEventSystem()
     {
-        if (FindFirstObjectByType<EventSystem>() != null) return;
+        if (FindAnyObjectByType<EventSystem>() != null) return;
         var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
     }

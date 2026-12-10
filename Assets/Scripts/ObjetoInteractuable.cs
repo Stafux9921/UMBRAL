@@ -17,6 +17,7 @@ public class ObjetoInteractuable : MonoBehaviour
     public string descripcionRecuerdo;
     [Tooltip("Sonido que se reproduce la primera vez que se usa.")]
     public AudioClip sonido;
+    public bool repetible;
 
     /// <summary>Se dispara la primera vez que el jugador usa este objeto.</summary>
     public event System.Action<ObjetoInteractuable> AlUsar;
@@ -25,7 +26,11 @@ public class ObjetoInteractuable : MonoBehaviour
 
     public void Interactuar(SistemaCordura sistemaCordura)
     {
-        if (usado) return;
+        if (usado)
+        {
+            if (repetible) AlUsar?.Invoke(this);
+            return;
+        }
         usado = true;
         AlUsar?.Invoke(this);
 

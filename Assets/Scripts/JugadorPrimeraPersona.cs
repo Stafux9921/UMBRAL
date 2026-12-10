@@ -33,12 +33,17 @@ public class JugadorPrimeraPersona : MonoBehaviour
 
     /// <summary>Si es true, el jugador no puede moverse, mirar ni interactuar (escenas scriptadas).</summary>
     public bool Bloqueado { get; set; }
+    public bool PermiteSigilo { get; set; }
+    public bool EnSigilo { get; private set; }
+    public float Ruido { get; private set; }
 
     CharacterController controller;
     SistemaCordura sistemaCordura;
     HUDJuego hud;
     float rotacionVertical;
     float velocidadCaida;
+    float alturaErguida, alturaCamara;
+    Vector3 centroErguido;
 
     InputAction accionMover, accionMirar, accionInteractuar, accionCorrer, accionSaltar;
 
@@ -53,6 +58,9 @@ public class JugadorPrimeraPersona : MonoBehaviour
             var cam = GetComponentInChildren<Camera>();
             if (cam != null) camaraJugador = cam.transform;
         }
+        alturaErguida = controller.height;
+        centroErguido = controller.center;
+        if (camaraJugador != null) alturaCamara = camaraJugador.localPosition.y;
 
         var acciones = InputSystem.actions;
         if (acciones == null)
@@ -151,13 +159,40 @@ public class JugadorPrimeraPersona : MonoBehaviour
     void Mover()
     {
         Vector2 entrada = accionMover.ReadValue<Vector2>();
-        float rapidez = accionCorrer.IsPressed() ? velocidadCorrer : velocidad;
+        EnSigilo = PermiteSigilo && ((Keyboard.current?.leftCtrlKey.isPressed ?? false) ||
+                   (Gamepad.current?.rightStickButton.isPressed ?? false));
+        bool corre = !EnSigilo && accionCorrer.IsPressed();
+        float rapidez = EnSigilo ? velocidad * .46f : corre ? velocidadCorrer : velocidad;
+        Ruido = entrada.magnitude * (EnSigilo ? .1f : corre ? 1f : .36f);
+        if (PermiteSigilo)
+        {
+            float fraccion = Mathf.MoveTowards(controller.height / alturaErguida, EnSigilo ? .62f : 1f, Time.deltaTime * 3f);
+            controller.height = alturaErguida * fraccion;
+            controller.center = centroErguido + Vector3.up * (controller.height - alturaErguida) * .5f;
+            if (camaraJugador != null)
+                camaraJugador.localPosition = new Vector3(0, alturaCamara + (controller.height - alturaErguida), 0);
+        }
         Vector3 mover = (transform.right * entrada.x + transform.forward * entrada.y) * rapidez;
 
         if (puedeSaltar && controller.isGrounded && accionSaltar.WasPressedThisFrame())
             velocidadCaida = Mathf.Sqrt(2f * alturaSalto * -Physics.gravity.y);
 
         AplicarGravedad(mover);
+    }
+
+    public void Impulsar(float metros)
+    {
+        controller.Move(transform.forward * metros);
+    }
+
+    public void VolverA(Transform punto)
+    {
+        controller.enabled = false;
+        transform.SetPositionAndRotation(punto.position, punto.rotation);
+        controller.enabled = true;
+        velocidadCaida = rotacionVertical = 0;
+        if (camaraJugador != null) camaraJugador.localRotation = Quaternion.identity;
+        BloquearCursor(true);
     }
 
     void AplicarGravedad(Vector3 mover)
