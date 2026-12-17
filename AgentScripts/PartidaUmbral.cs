@@ -212,7 +212,8 @@ public static class PartidaUmbral
                 Pulsa(98,Key.E);Pulsa(98.75f,Key.Digit3);Pulsa(99.75f,Key.Digit4);Pulsa(101.5f,Key.Enter);
                 if(Entra(104))
                 {
-                    Ir(-.69f,34.45f,new(.6f,1.7f,39.3f));
+                    // Mantener distancia cuando la patrulla dobla hacia el patio.
+                    Ir(-.69f,31.05f,new(.6f,1.7f,39.3f));
                     Sombra(i,.74f,39.14f,185);
                 }
                 if(En(104,109))

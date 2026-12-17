@@ -41,6 +41,12 @@ La captura usa el prólogo en Play, un teclado virtual, la cámara de primera pe
 
 Para repetir la grabación desde la raíz del proyecto, inicia Play en PrologoUmbral, espera al final del despertar sin tocar el cuaderno y ejecuta `unity command script run --file AgentScripts/PartidaUmbral.cs --entry PartidaUmbral.Grabar --timeout 650`. Detén Play al terminar. El montaje requiere PowerShell, Python con NumPy y FFmpeg con libass. Ejecuta `AgentScripts/EditarPartida.ps1` para escribir el vídeo con capítulos. El parámetro `-Salida` permite elegir otra ruta de MP4. La captura reemplaza las imágenes numeradas de `Recordings/Partida`.
 
+## Movimiento de las sombras
+
+Las dos sombras calculan cada apoyo en el mundo. Al caminar, girar y perseguir, la postura depende de la distancia real recorrida y de la rotación del cuerpo. La figura de Inspectoría tiene una zancada más corta y un paso más rápido. Un ruido desvía la mirada y luego el cuerpo. Tras un aturdimiento, la sombra comprueba si el jugador sigue a la vista antes de regresar a la patrulla. Las velocidades base se ajustan en el campo **Paso** de cada presencia.
+
+Para volver a grabar la toma de movimiento, entra en Play, espera al final del despertar y ejecuta `unity command script run --file AgentScripts/PasosUmbral.cs --entry PasosUmbral.Despues --timeout 300`. Detén Play al terminar. La sesión usa posiciones de salida y luces de comparación temporales. Guarda 1200 imágenes a 60 fps y las posiciones de los tobillos en `Recordings/Actual`. El montaje con `AgentScripts/MontarPasos.ps1` usa además la toma previa de `Recordings/Anterior`. La banda de sonido sigue los apoyos de la versión actual.
+
 ## Rodaje
 
 El tráiler usa las curvas del despertar y los gestos de las dos presencias del juego. Incluye cámaras e iluminación adicionales en los planos de persecución y un recuerdo ilustrado intercalado. Para repetir el render, inicia una partida nueva en el Editor. Desde la raíz del proyecto, ejecuta `unity command script run --file AgentScripts/RodajeUmbral.cs --entry RodajeUmbral.Trailer --timeout 270`. Detén Play después de la captura para recuperar el control normal. Se escriben 960 fotogramas en `Recordings/Umbral`. Para generar el MP4 desde esos fotogramas, ejecuta `AgentScripts/Montaje.ps1` con FFmpeg y Python con NumPy disponibles.

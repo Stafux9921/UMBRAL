@@ -10,6 +10,7 @@ public sealed class PresenciaPrologo : MonoBehaviour
     public AudioClip grito;
     AudioSource garganta;
     float contraerHasta, proximoGrito;
+    float rapidez, aceleracion, velocidadAngular;
 
     public bool Alerta => sospecha >= .75f;
     Vector3 origen, objetivoEco, ultimaPosicion;
@@ -18,7 +19,9 @@ public sealed class PresenciaPrologo : MonoBehaviour
     float sospecha, pausa, distraidaHasta, aturdidaHasta;
     public GestoPresencia Gesto { get; private set; }
 
-    void LateUpdate() => Gesto?.Avanzar(Alerta, Time.time < aturdidaHasta);
+    void LateUpdate() => Gesto?.Avanzar(Alerta, Time.time < aturdidaHasta, Alerta && Time.time < contraerHasta);
+
+    void OnDestroy() => Gesto?.Liberar();
 
     void Awake()
     {
@@ -41,6 +44,8 @@ public sealed class PresenciaPrologo : MonoBehaviour
         pausa = Time.time + 1;
         distraidaHasta = aturdidaHasta = contraerHasta = proximoGrito = 0;
         garganta.Stop();
+        rapidez = aceleracion = velocidadAngular = 0;
+        Gesto.Reiniciar();
         punto = 0;
         sentido = (semilla & 1) == 0 ? 1 : -1;
     }
@@ -62,7 +67,13 @@ public sealed class PresenciaPrologo : MonoBehaviour
     {
         float tiempo = Time.time;
         float dt = Time.deltaTime;
-        if (tiempo < aturdidaHasta || ruta.Length == 0) return 0;
+        if (dt <= 0 || ruta == null || ruta.Length == 0) return 0;
+        if (tiempo < aturdidaHasta)
+        {
+            velocidadAngular = 0;
+            Avanzar(0, .055f, dt);
+            return 0;
+        }
         Vector3 hacia = jugador.transform.position - transform.position;
         float distancia = hacia.magnitude;
         Vector3 ojos = transform.position + Vector3.up * 1.65f;
@@ -86,9 +97,12 @@ public sealed class PresenciaPrologo : MonoBehaviour
         }
         if (detecta) ultimaPosicion = jugador.transform.position;
 
-        Vector3 destino = distraida ? objetivoEco : Alerta && !aSalvo ? ultimaPosicion : ruta[punto];
+        // Si al recuperarse aún ve al jugador, espera a confirmar la detección
+        // mirándolo. Así evita un amago en dirección contraria hacia la patrulla.
+        bool atendiendo = detecta && !Alerta;
+        Vector3 destino = distraida ? objetivoEco : (Alerta && !aSalvo) || atendiendo ? ultimaPosicion : ruta[punto];
         Vector3 desplazamiento = Vector3.ProjectOnPlane(destino - transform.position, Vector3.up);
-        bool patrulla = !distraida && !Alerta;
+        bool patrulla = !distraida && !Alerta && !atendiendo;
         if (patrulla && desplazamiento.sqrMagnitude < .12f && tiempo >= pausa)
         {
             punto = (punto + sentido + ruta.Length) % ruta.Length;
@@ -96,19 +110,58 @@ public sealed class PresenciaPrologo : MonoBehaviour
             desplazamiento = Vector3.ProjectOnPlane(ruta[punto] - transform.position, Vector3.up);
         }
 
-        if (desplazamiento.sqrMagnitude > .004f)
+        float metros = desplazamiento.magnitude;
+        float objetivo = 0;
+        bool cargar = Alerta && tiempo < contraerHasta;
+        if (metros > .1f)
         {
-            Vector3 direccion = desplazamiento.normalized;
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direccion), dt * 135);
-            if ((!patrulla || tiempo >= pausa) && (tiempo>=contraerHasta || !Alerta) &&
-                !Physics.SphereCast(transform.position + Vector3.up * .72f,
-                .28f, direccion, out _, .4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            // Los hombros anticipan el viraje. Frenar antes de girar evita correr de costado.
+            float rumbo = Mathf.Atan2(desplazamiento.x,desplazamiento.z) * Mathf.Rad2Deg;
+            float actual = transform.eulerAngles.y;
+            float giro = Mathf.SmoothDampAngle(actual,rumbo,ref velocidadAngular,
+                Alerta ? .117f : .165f, Alerta ? 344 : 215, dt);
+            transform.rotation = Quaternion.Euler(0,giro,0);
+            if ((!patrulla || tiempo >= pausa) && !cargar && !atendiendo)
             {
-                transform.position = Vector3.MoveTowards(transform.position, transform.position + desplazamiento,
-                                                          paso * (Alerta ? tiempo<contraerHasta+.72f ? 1.94f : 1.48f : 1f) * dt);
+                float alineacion = Mathf.Clamp01(Vector3.Dot(transform.forward,desplazamiento/metros));
+                float impulso = Alerta ? Mathf.Lerp(1.94f,1.48f,Mathf.SmoothStep(0,1,
+                    Mathf.InverseLerp(.43f,.92f,tiempo-contraerHasta))) : 1f;
+                float frenado = Mathf.Sqrt(2 * (Alerta ? 9 : 3.4f) * Mathf.Max(0,metros-.1f));
+                objetivo = Mathf.Min(paso*impulso,frenado) * Mathf.SmoothStep(0,1,alineacion);
             }
         }
+        else velocidadAngular = 0;
+        Avanzar(objetivo, cargar ? .062f : Alerta ? .109f : .177f, dt);
 
         return !aSalvo && despejado && Alerta && distancia < 2.65f ? (distancia < 1.1f ? 38f : 15f) * dt : 0;
+    }
+    // Integramos la rapidez en la dirección del cuerpo y limitamos el desplazamiento
+    // con la distancia libre. La inercia no puede atravesar al jugador ni los muros.
+    void Avanzar(float objetivo, float suavidad, float dt)
+    {
+        const float margen=.075f;
+        Vector3 direccion=transform.forward;
+        float libre=float.PositiveInfinity;
+        if(objetivo>0 || rapidez>0)
+        {
+            float ver=Mathf.Max(.6f,rapidez*dt+.25f);
+            if(Physics.SphereCast(transform.position+Vector3.up*.72f,.28f,direccion,
+                out RaycastHit golpe,ver+margen,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            {
+                libre=Mathf.Max(0,golpe.distance-margen);
+                objetivo=Mathf.Min(objetivo,libre*4.75f);
+            }
+        }
+        float antes = rapidez;
+        rapidez = Mathf.SmoothDamp(rapidez,objetivo,ref aceleracion,suavidad,Mathf.Infinity,dt);
+        if (rapidez < .004f && objetivo == 0) rapidez = aceleracion = 0;
+        float avance = (antes + rapidez) * .5f * dt;
+        if (avance <= 0) return;
+        if(avance>libre)
+        {
+            avance=libre;
+            rapidez=aceleracion=0;
+        }
+        transform.position += direccion*avance;
     }
 }
