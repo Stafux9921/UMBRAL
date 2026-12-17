@@ -12,7 +12,9 @@ Abre esta carpeta desde Unity Hub con Unity 6000.6.11f1. Luego abre `Assets/Scen
 | Usar una habilidad despierta | 1–6 |
 | Usar una fusión | 7–9 |
 | Elegir dos habilidades en Dirección | 1–6 |
-| Cerrar la fusión | Esc |
+| Deshacer la última elección | Retroceso |
+| Confirmar una fusión | Enter |
+| Cerrar la mesa | Esc |
 | Reintentar tras un colapso | R o Enter |
 
 Despiertas sentado frente a la pizarra de la sala 01. Cuando te levantes, pulsa **E** para abrir el cuaderno rojo sobre tu pupitre. La primera hoja despierta Curiosidad. Puedes dejar que el recuerdo termine o volver con **E** o **Espacio**. La puerta del salón queda a tu espalda. Cruza al pasillo y gira hacia la izquierda para llegar al patio techado.
@@ -22,6 +24,22 @@ Si pierdes la pista, pulsa **1** para buscar rastros. Lee los avisos de la escue
 Las cinco habilidades restantes se distribuyen en la biblioteca, la sala 02 y la Inspectoría. La nota de Dirección restaura la oficina y abre la mesa de fusiones. Reúne las seis habilidades y prueba una fusión para abrir el paso a la escalera. El prólogo termina al cruzar el último umbral. Cada reintento conserva el progreso de esa partida.
 
 La distribución de eventos secundarios cambia entre partidas. Puedes fijar `Semilla Fija` en el objeto **Prólogo** para repetir la misma variante en el Editor.
+
+## Mesa de resonancia
+
+En Dirección, lee el dorso de la fotografía y vuelve a pulsar **E** en el escritorio. Elige la primera hoja con una tecla del 1 al 6. La mesa destaca la hoja compatible y muestra el resultado, su coste de uso y su recarga. Pulsa el número de esa segunda hoja y confirma con **Enter**. Las dos habilidades originales se conservan. Para formar otra pareja vuelve a abrir la mesa.
+
+| Hojas | Resultado | Uso |
+| --- | --- | --- |
+| 1 Curiosidad + 2 Resguardo | 7 Acecho Lúcido | Rastrea y reduce tu presencia durante 6 s |
+| 5 Inquietud + 6 Rencor | 8 Embestida Sombría | Aturde durante 5 s y avanza hasta 4,3 m |
+| 3 Calma + 4 Eco | 9 Resonancia Clara | Rastrea y recupera cordura durante 7 s lejos de las sombras |
+
+## Grabación de la demostración
+
+La captura usa el prólogo en Play, un teclado virtual, la cámara de primera persona y el HUD. Los cortes recolocan al jugador y a las sombras para mostrar cada caso. El daño, la recogida de las hojas, la IA y las fusiones los resuelve el juego. La banda sonora se monta después con los sonidos del proyecto. Cada sesión baraja cinco de las seis hojas.
+
+Para repetir la grabación desde la raíz del proyecto, inicia Play en PrologoUmbral, espera al final del despertar sin tocar el cuaderno y ejecuta `unity command script run --file AgentScripts/PartidaUmbral.cs --entry PartidaUmbral.Grabar --timeout 650`. Detén Play al terminar. El montaje requiere PowerShell, Python con NumPy y FFmpeg con libass. Ejecuta `AgentScripts/EditarPartida.ps1` para escribir el vídeo con capítulos. El parámetro `-Salida` permite elegir otra ruta de MP4. La captura reemplaza las imágenes numeradas de `Recordings/Partida`.
 
 ## Rodaje
 

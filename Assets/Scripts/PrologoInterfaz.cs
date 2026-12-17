@@ -11,7 +11,8 @@ public sealed class PrologoInterfaz
     readonly RawImage ilustracion;
     readonly StringBuilder texto = new();
     float pensarHasta, pensarDesde, abrirDesde;
-    readonly TextMeshProUGUI controles;
+    readonly TextMeshProUGUI controles, accion;
+    float activada;
 
     public PrologoInterfaz(RectTransform raiz, TMP_FontAsset fuente)
     {
@@ -26,7 +27,12 @@ public sealed class PrologoInterfaz
         pensamiento.fontStyle = FontStyles.Italic;
         pensamiento.gameObject.SetActive(false);
 
-        var fondo = new GameObject("Recuerdo o fusión", typeof(RectTransform), typeof(Image));
+        accion=Etiqueta(raiz,"Habilidad activa",30,TextAlignmentOptions.TopLeft,new(0,1),new(40,-127),new(710,74));
+        accion.fontStyle=FontStyles.Bold | FontStyles.Italic;
+        accion.color=new Color(1f,.80f,.59f);
+        accion.gameObject.SetActive(false);
+
+        var fondo = new GameObject("Recuerdo", typeof(RectTransform), typeof(Image));
         var caja = fondo.GetComponent<RectTransform>();
         caja.SetParent(raiz, false);
         caja.anchorMin = Vector2.zero;
@@ -59,7 +65,7 @@ public sealed class PrologoInterfaz
         ilustracion.enabled = imagen != null;
         titulo.rectTransform.anchoredPosition = imagen != null ? Vector2.zero : Vector2.up * 310;
         relato.rectTransform.anchoredPosition = imagen != null ? Vector2.zero : Vector2.up * 230;
-        abrirDesde = Time.unscaledTime;
+        abrirDesde = Time.time;
         ilustracion.color = new Color(1,1,1,0);
         pensamiento.gameObject.SetActive(false);
         ventana.transform.SetAsLastSibling();
@@ -68,9 +74,16 @@ public sealed class PrologoInterfaz
 
     public void Animar()
     {
+        if (accion.gameObject.activeSelf)
+        {
+            float t=Time.time-activada;
+            accion.alpha=Mathf.Clamp01((2.8f-t)*3);
+            accion.rectTransform.anchoredPosition=new(40-95*Mathf.Exp(-20*t),-127);
+            if(t>2.8f) accion.gameObject.SetActive(false);
+        }
         if(ventana.activeSelf && ilustracion.enabled)
         {
-            float t = Time.unscaledTime-abrirDesde;
+            float t = Time.time-abrirDesde;
             ilustracion.color = new Color(1,1,1,Mathf.SmoothStep(0,1,t/.48f));
             ilustracion.rectTransform.localScale = Vector3.one*Mathf.SmoothStep(.94f,1.045f,t/6.15f);
         }
@@ -80,7 +93,17 @@ public sealed class PrologoInterfaz
 
     public void Ocultar() => ventana.SetActive(false);
 
-    public void Mensaje(string mensaje) => pie.text = mensaje + "  ·  1–6 para elegir · Esc para cerrar";
+    public void Activar(int indice,string nombre,float coste)
+    {
+        activada=Time.time;
+        accion.gameObject.SetActive(true);
+        accion.text=$"[{indice+1}]  {nombre}   /   -{coste:0} cordura";
+    }
+
+    public void InterrumpirPensamiento()
+    {
+        if(pensamiento.gameObject.activeSelf) pensamiento.gameObject.SetActive(false);
+    }
 
     public void Pensamiento(string frase, float hasta)
     {
@@ -106,6 +129,7 @@ public sealed class PrologoInterfaz
             int segundos = Mathf.CeilToInt(disponible[i] - Time.time);
             if (segundos > 0) texto.Append(' ').Append(segundos).Append('s');
         }
+        habilidades.fontSize = activa[6] && activa[7] && activa[8] ? 20 : 23;
         habilidades.SetText(texto);
     }
 

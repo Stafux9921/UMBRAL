@@ -57,12 +57,17 @@ public sealed class PrologoUmbral : MonoBehaviour
     public AudioSource ambiente, sonido;
     public Volume volumen;
     public Light luzPulso;
+    Light reflejoDePeligro;
     public int semillaFija;
     public Momento[] relato;
 
     readonly bool[] desbloqueada = new bool[9];
     readonly float[] disponible = new float[9];
     PrologoInterfaz interfaz;
+    MesaResonancia mesa;
+    int segundaFusion = -1, recetaElegida = -1;
+    float volverDeMesa;
+    bool sellando;
     DespertarEnClase inicio;
     float tension;
     public AudioClip latido;
@@ -118,6 +123,13 @@ public sealed class PrologoUmbral : MonoBehaviour
         pulso.loop = true;
         pulso.volume = 0;
         if (latido) pulso.Play();
+        // El reflejo del latido sólo aparece cuando el contacto consume cordura.
+        reflejoDePeligro = new GameObject("Latido de la presencia").AddComponent<Light>();
+        reflejoDePeligro.transform.SetParent(jugador.camaraJugador, false);
+        reflejoDePeligro.transform.localPosition = new Vector3(-.52f,.46f,.04f);
+        reflejoDePeligro.color = new Color(1f,.15f,.095f);
+        reflejoDePeligro.range = 3.45f;
+        reflejoDePeligro.enabled = false;
         inicio = GetComponent<DespertarEnClase>();
         if (inicio) inicio.Iniciar(this);
     }
@@ -134,15 +146,32 @@ public sealed class PrologoUmbral : MonoBehaviour
         if (hud.LecturaAbierta || hud.JuegoTerminado || enMemoria || fusionando)
         {
             pulso.volume = 0;
+            reflejoDePeligro.enabled = false;
             if (hud.LecturaAbierta || hud.JuegoTerminado) return;
         }
         var teclas = Keyboard.current;
         if (enMemoria) return;
         if (fusionando)
         {
-            if (teclas?.escapeKey.wasPressedThisFrame == true) CerrarFusion();
-            else if (teclas != null)
-                for (int i = 0; i < 6; i++) if (teclas[Teclas[i]].wasPressedThisFrame) ElegirFusion(i);
+            mesa.Animar();
+            if (sellando)
+            {
+                if (Time.time >= volverDeMesa) CerrarFusion();
+                return;
+            }
+            if (teclas == null) return;
+            if (teclas.escapeKey.wasPressedThisFrame) CerrarFusion();
+            else if (teclas.backspaceKey.wasPressedThisFrame)
+            {
+                if (segundaFusion < 0) primeraFusion = -1;
+                segundaFusion = recetaElegida = -1;
+                mesa.Elegir(primeraFusion,-1,-1);
+            }
+            else if (teclas.enterKey.wasPressedThisFrame || teclas.numpadEnterKey.wasPressedThisFrame)
+                ConfirmarFusion();
+            else
+                for (int i = 0; i < 6; i++)
+                    if (teclas[Teclas[i]].wasPressedThisFrame) { ElegirFusion(i); break; }
             return;
         }
 
@@ -160,6 +189,12 @@ public sealed class PrologoUmbral : MonoBehaviour
         float presión = 0;
         foreach (var presencia in presencias)
             presión += presencia.Vigilar(jugador, aSalvo, Time.time < ocultoHasta);
+        reflejoDePeligro.enabled = presión > 0;
+        if (presión > 0)
+        {
+            reflejoDePeligro.intensity = 1.75f + 1.08f*Mathf.Sin(12f*Time.time);
+            interfaz.InterrumpirPensamiento();
+        }
         if (presión > 0) cordura.ModificarCordura(-presión * (Time.time < calmoHasta ? .34f : 1f));
         else if (enOficina || Time.time < calmoHasta) cordura.ModificarCordura((enOficina ? 12 : 3) * Time.deltaTime);
 
@@ -229,9 +264,9 @@ public sealed class PrologoUmbral : MonoBehaviour
             Guia[indice] + "     ·     E / Espacio para volver", ilustraciones[indice]);
         if (ambiente) ambiente.volume = .07f;
         if (sonidosMemoria[indice]) sonido.PlayOneShot(sonidosMemoria[indice]);
-        yield return new WaitForSecondsRealtime(1.15f);
-        float acaba = Time.unscaledTime + 5f;
-        while (Time.unscaledTime < acaba && Keyboard.current?.eKey.wasPressedThisFrame != true &&
+        yield return new WaitForSeconds(1.15f);
+        float acaba = Time.time + 5f;
+        while (Time.time < acaba && Keyboard.current?.eKey.wasPressedThisFrame != true &&
                Keyboard.current?.spaceKey.wasPressedThisFrame != true) yield return null;
         interfaz.Ocultar();
         if (ambiente) ambiente.volume = .38f;
@@ -269,6 +304,14 @@ public sealed class PrologoUmbral : MonoBehaviour
         disponible[indice] = Time.time + Esperas[indice];
         cordura.ModificarCordura(-Costos[indice]);
 
+        interfaz.Activar(indice, Nombres[indice], Costos[indice]);
+        if (indice == 1 || indice == 2 || indice >= 4)
+        {
+            Color tono = indice == 2 || indice == 8 ? new Color(.2f,.59f,.48f,.22f) :
+                         indice == 1 || indice == 6 ? new Color(.13f,.2f,.45f,.36f) : new Color(.75f,.22f,.14f,.32f);
+            hud.Destello(tono,.55f);
+            if(sonidosMemoria[indice%6]) sonido.PlayOneShot(sonidosMemoria[indice%6],.48f);
+        }
         switch (indice)
         {
             case 0: Pulso(true); break;
@@ -327,33 +370,54 @@ public sealed class PrologoUmbral : MonoBehaviour
 
     void AbrirFusion()
     {
+        if (!restaurado || fusionando) return;
+        mesa ??= new MesaResonancia(hud.Raiz, hud.fuente, Nombres, desbloqueada, Recetas, Costos, Esperas);
+        primeraFusion = segundaFusion = recetaElegida = -1;
         fusionando = jugador.Bloqueado = true;
-        primeraFusion = -1;
-        interfaz.Mostrar("Dirección", "Resonancia", "Selecciona dos habilidades despiertas.\n1 Curiosidad  +  2 Resguardo\n5 Inquietud  +  6 Rencor\n3 Calma  +  4 Eco", "1–6 para elegir · Esc para cerrar", null);
+        sellando = false;
+        hud.MostrarAviso(null);
+        mesa.Abrir();
+        if (campana) sonido.PlayOneShot(campana,.28f);
     }
 
     void ElegirFusion(int indice)
     {
-        if (!desbloqueada[indice]) { interfaz.Mensaje("Esa habilidad aún no despierta."); return; }
-        if (primeraFusion < 0) { primeraFusion = indice; interfaz.Mensaje(Nombres[indice] + " espera otra habilidad."); return; }
-        for (int i = 0; i < Recetas.Length; i++)
+        void Fallo(string causa) => mesa.Elegir(primeraFusion,segundaFusion,recetaElegida,causa);
+        if (!desbloqueada[indice]) { Fallo("Esa hoja sigue perdida."); return; }
+        if (primeraFusion < 0) primeraFusion = indice;
+        else
         {
-            var par = Recetas[i];
-            if ((par.x != indice || par.y != primeraFusion) && (par.y != indice || par.x != primeraFusion)) continue;
-            desbloqueada[6 + i] = true;
-            CerrarFusion();
-            RevisarSalida();
-            Aviso(Nombres[6 + i] + " resuena  [" + (7 + i) + "]");
-            return;
+            int receta = System.Array.FindIndex(Recetas, par =>
+                (par.x == indice && par.y == primeraFusion) || (par.y == indice && par.x == primeraFusion));
+            if (receta < 0) { segundaFusion = recetaElegida = -1; Fallo("Las hojas no resuenan."); return; }
+            if (desbloqueada[6+receta]) { Fallo("Ya creaste esta fusión."); return; }
+            recetaElegida = receta;
+            segundaFusion = indice;
         }
-        primeraFusion = -1;
-        interfaz.Mensaje("No hay resonancia entre esas habilidades.");
+        if (sonidosMemoria[indice]) sonido.PlayOneShot(sonidosMemoria[indice],.5f);
+        mesa.Elegir(primeraFusion,segundaFusion,recetaElegida);
+    }
+
+    void ConfirmarFusion()
+    {
+        if (recetaElegida < 0) return;
+        int indice = 6 + recetaElegida;
+        desbloqueada[indice] = true;
+        sellando = true;
+        volverDeMesa = Time.time + 1.58f;
+        mesa.Confirmar(indice);
+        if (campana) sonido.PlayOneShot(campana,.54f);
+        if (sonidosMemoria[6]) sonido.PlayOneShot(sonidosMemoria[6]);
+        RevisarSalida();
     }
 
     void CerrarFusion()
     {
-        interfaz.Ocultar();
-        fusionando = jugador.Bloqueado = false;
+        mesa.Cerrar();
+        if(sellando) Aviso(Nombres[6+recetaElegida]+" resuena  ["+(7+recetaElegida)+"]");
+        sellando = fusionando = jugador.Bloqueado = false;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     bool TodasLasBases()
@@ -385,7 +449,7 @@ public sealed class PrologoUmbral : MonoBehaviour
         pulso.Stop();
         if (vozFinal) sonido.PlayOneShot(vozFinal);
         interfaz.Mostrar("", "", "", "", null);
-        yield return new WaitForSecondsRealtime(vozFinal ? vozFinal.length + .2f : 2f);
+        yield return new WaitForSeconds(vozFinal ? vozFinal.length + .2f : 2f);
         interfaz.Mostrar("", "Umbral", "Fin del prólogo", "", null);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
