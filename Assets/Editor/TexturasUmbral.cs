@@ -20,6 +20,14 @@ public static class TexturasUmbral
         return Escuela.Length + Presencias.Length;
     }
 
+    public static void PrepararSombras(string archivo)
+    {
+        var nombres=new[]{"Brea","Chapa","Filamentos","Esmalte"};
+        EscribirAtlas(archivo,nombres);
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        foreach(var nombre in nombres) Importar(nombre,false);
+    }
+
     public static void PrepararAula(string ruta)
     {
         var nombres=new[]{"Estuco","Roble","Tiza","Diario mural"};

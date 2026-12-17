@@ -112,7 +112,7 @@ public static class RodajeUmbral
                 else if(t<22.5f)
                 {
                     float v=t-18,a=v/4.5f;
-                    float avance=Mathf.Max(0,v-.48f)*1.34f;
+                    float avance=Mathf.Max(0,v-.48f)*1.05f+.29f*Mathf.Max(0,v-3.24f)*3.18f;
                     float z=27.36f-avance;
                     g.transform.SetPositionAndRotation(new(0,0,z),Quaternion.Euler(0,163+16*S(a*3),0));
                     g.Gesto.Posar(t,avance/1.72f,S(v*2),S((a-.51f)*3));
@@ -154,7 +154,7 @@ public static class RodajeUmbral
                     sombra.transform.SetPositionAndRotation(new(0,0,z),Quaternion.Euler(0,180,0));
                     sombra.Gesto.Posar(t,0,0,a);
                     float altura=vigilante?2.39f:2.33f;
-                    Posicion(new(.29f*(1-a),altura-.41f+.33f*a,z-2.3f+(vigilante?1.2f:1.47f)*S(a)),new(vigilante?-.112f:-.05f,altura+(vigilante?.07f:0),z-.13f),35+9*a,-8+13*a);
+                    Posicion(new(.29f*(1-a),altura-.41f+.33f*a,z-2.3f+(vigilante?.95f:1.33f)*S(a)),new(vigilante?-.066f:.01f,altura-.06f,z-.33f),35+9*a,-8+13*a);
                     Iluminar(new(-.7f,2.84f,z-.64f),.81f,new(.61f,2.52f,z+.32f),3.66f);
                     Alarma(new(.62f,2.05f,z-.43f),.49f+.27f*Sin(t*13));
                 }

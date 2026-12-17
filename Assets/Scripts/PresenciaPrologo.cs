@@ -7,6 +7,9 @@ public sealed class PresenciaPrologo : MonoBehaviour
     public float alcance = 8f;
     public Transform cuerpo;
     public AudioSource pisadas;
+    public AudioClip grito;
+    AudioSource garganta;
+    float contraerHasta, proximoGrito;
 
     public bool Alerta => sospecha >= .75f;
     Vector3 origen, objetivoEco, ultimaPosicion;
@@ -20,6 +23,12 @@ public sealed class PresenciaPrologo : MonoBehaviour
     void Awake()
     {
         Gesto = new GestoPresencia(cuerpo,pisadas);
+        garganta = gameObject.AddComponent<AudioSource>();
+        garganta.spatialBlend=.86f;
+        garganta.minDistance=2.7f; garganta.maxDistance=14;
+        garganta.dopplerLevel=.25f;
+        garganta.rolloffMode=AudioRolloffMode.Linear;
+        garganta.volume=.68f;
         origen = transform.position;
         orientacion = transform.rotation;
         ultimaPosicion = origen;
@@ -30,7 +39,8 @@ public sealed class PresenciaPrologo : MonoBehaviour
         transform.SetPositionAndRotation(origen, orientacion);
         sospecha = 0;
         pausa = Time.time + 1;
-        distraidaHasta = aturdidaHasta = 0;
+        distraidaHasta = aturdidaHasta = contraerHasta = proximoGrito = 0;
+        garganta.Stop();
         punto = 0;
         sentido = (semilla & 1) == 0 ? 1 : -1;
     }
@@ -65,7 +75,15 @@ public sealed class PresenciaPrologo : MonoBehaviour
         bool distraida = tiempo < distraidaHasta;
         bool detecta = !aSalvo && !distraida && ((despejado && mirando && distancia < vision) ||
                        distancia < jugador.Ruido * (despejado ? 5f : 2f) * (oculto ? .45f : 1f));
+        bool enPersecucion = Alerta;
         sospecha = Mathf.Clamp01(sospecha + (detecta ? 1.9f : -.48f) * dt);
+        if(!enPersecucion && Alerta && tiempo>=proximoGrito)
+        {
+            // Se queda clavada mirando un instante antes de abalanzarse.
+            contraerHasta=tiempo+.47f;
+            proximoGrito=tiempo+8;
+            if(grito) garganta.PlayOneShot(grito);
+        }
         if (detecta) ultimaPosicion = jugador.transform.position;
 
         Vector3 destino = distraida ? objetivoEco : Alerta && !aSalvo ? ultimaPosicion : ruta[punto];
@@ -82,11 +100,12 @@ public sealed class PresenciaPrologo : MonoBehaviour
         {
             Vector3 direccion = desplazamiento.normalized;
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direccion), dt * 135);
-            if ((!patrulla || tiempo >= pausa) && !Physics.SphereCast(transform.position + Vector3.up * .72f,
+            if ((!patrulla || tiempo >= pausa) && (tiempo>=contraerHasta || !Alerta) &&
+                !Physics.SphereCast(transform.position + Vector3.up * .72f,
                 .28f, direccion, out _, .4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 transform.position = Vector3.MoveTowards(transform.position, transform.position + desplazamiento,
-                                                          paso * (Alerta ? 1.48f : 1f) * dt);
+                                                          paso * (Alerta ? tiempo<contraerHasta+.72f ? 1.94f : 1.48f : 1f) * dt);
             }
         }
 

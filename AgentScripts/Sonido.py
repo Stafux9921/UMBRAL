@@ -87,11 +87,33 @@ def banda():
     add(b,22.5,mech(),.28,-.49,.73)
     add(b,24.94,breath(1.91,7),.48,.5)
     add(b,30.94,read("Campana",.5),.49,0,.7)
+    add(b,20.93,read("Garganta"),.66,-.06,.55)
+    add(b,24.16,read("Aullido"),.54,.24,.47)
+    add(b,31,read("Garganta",.78),.84,-.14,.73)
+    add(b,33,read("Aullido",.84),.67,.04,.68)
     add(b,35.63,read('VozFinal'),1.42,.04,.3)
     add(b,38.53,read('Paso',.67),.5,-.11,.6)
     b *= np.interp(time(D),[0,.08,31.98,32.13,32.99,33,38.67,39.96,40],[0,1,1,0,0,1,1,0,0])[:,None]
     return .96*np.tanh(b*1.38)
-despertar=inicio()
+def garganta(f):
+    b=np.zeros((R*3,2))
+    t=time(2.2)
+    x=f*(.77*t+.155*np.sin(t*3.12))+.066*wavef(t*11)+.019*wavef(35*t)
+    voz=sum(wavef(x*k)*np.exp(-k*.137) for k in range(1,19))
+    aire=filt(t,330,2250)*(.74+.26*wavef(x*2.05))
+    onda=np.tanh(voz*.78+aire*1.42)*(.71+.29*wavef(t*9+.19*wavef(3.7*t)))
+    env=np.interp(t,[0,.075,.25,.34,.59,1,1.7,2.2],[0,.38,.68,.21,.82,.65,.2,0])
+    add(b,.08,onda*env,.71,0,.68)
+    add(b,.01,impact(f*.78),.48,0,.4)
+    for j in [0,.072,.132,.441]:
+        add(b,j,read("Paso",2.5+j*4),.77)
+    return np.tanh(b*.92)
 
-
-save("Recordings/Banda.wav",banda())
+if __name__=="__main__":
+    import sys
+    if "--sombras" in sys.argv:
+        save(assets/"Garganta.wav",garganta(59))
+        save(assets/"Aullido.wav",garganta(131))
+    else:
+        despertar=inicio()
+        save("Recordings/Banda.wav",banda())

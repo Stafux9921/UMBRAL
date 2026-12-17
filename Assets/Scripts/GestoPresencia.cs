@@ -4,7 +4,7 @@ using UnityEngine;
 // Los pivotes conservan esa pose base y se articulan en espacio local.
 public sealed class GestoPresencia
 {
-    readonly Transform torso, cara, raiz;
+    readonly Transform torso, cara, raiz, mandibula;
     readonly Transform[] brazos = new Transform[2], manos = new Transform[2],
         piernas = new Transform[2], zapatos = new Transform[2], faldones = new Transform[2];
     readonly Quaternion baseCara;
@@ -34,6 +34,7 @@ public sealed class GestoPresencia
         }
         cara = cuerpo.Find(grande?"Capucha encorvada":"Rostro inclinado");
         baseCara = cara.localRotation;
+        mandibula = cara.Find("Mandíbula");
         for (int j=cuerpo.childCount-1;j>=0;j--)
         {
             var h=cuerpo.GetChild(j);
@@ -86,8 +87,12 @@ public sealed class GestoPresencia
         float vaiven = Mathf.Sin(ciclo*Mathf.PI*2)*andar;
         torso.localRotation = Quaternion.Euler(acecho*5+respirar*1.4f+dolor*12,onda*6,vaiven*(grande?3:1.2f));
         torso.localPosition = new Vector3(vaiven*.026f,1.13f+respirar*.016f-.035f*onda*onda,0);
-        cara.localRotation = baseCara * Quaternion.Euler(-respirar*3+acecho*9+dolor*22,
-            (1-acecho)*Mathf.Sin(t*.92f)*21+tic*7,(grande?4:12)*respirar-(grande?9:26)*tic-acecho*12);
+        // Breve inmovilidad entre espasmos. La mirada se fija cuando detecta al jugador.
+        float sacudida = Mathf.Sin(59*t)*tic;
+        cara.localRotation = baseCara * Quaternion.Euler(-respirar*3+acecho*7+dolor*22+tic*7,
+            (1-acecho)*Mathf.Sin(t*.92f)*14+sacudida*6,(grande?4:12)*respirar-(grande?13:32)*tic-acecho*11);
+        if (mandibula)
+            mandibula.localRotation=Quaternion.Euler(3+acecho*(grande?24:34)+respirar*3+tic*13+sacudida*4,0,sacudida*6);
         for(int i=0;i<2;i++)
         {
             float lado=i*2-1;

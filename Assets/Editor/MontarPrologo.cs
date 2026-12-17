@@ -510,6 +510,7 @@ public static partial class MontarPrologo
             pisadas.clip = Clip("Paso"); pisadas.playOnAwake = false; pisadas.spatialBlend = 1;
             pisadas.minDistance = 1; pisadas.maxDistance = 12; pisadas.pitch = grande ? .72f : 1.15f;
             pisadas.volume = grande ? .56f : .32f; entidad.pisadas = pisadas;
+            entidad.grito=Clip(grande?"Garganta":"Aullido");
             ModelarPresencias.Crear(silueta,grande);
             return entidad;
         }
