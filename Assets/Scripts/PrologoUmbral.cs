@@ -21,13 +21,22 @@ public sealed class PrologoUmbral : MonoBehaviour
     static readonly float[] Costos = { 5, 10, 6, 13, 14, 20, 13, 27, 12 };
     static readonly float[] Esperas = { 4, 12, 11, 8, 7, 14, 12, 15, 13 };
     static readonly string[] Memorias = {
-        "Al fondo del salón, alguien levantó la mano. Durante un instante quisiste saber la respuesta.",
-        "Desde el banco del fondo podías escuchar sin que nadie te mirara.",
-        "La luz de la tarde seguía ahí cuando el último pupitre dejó de sonar.",
-        "El timbre ya había acabado. Algo lo repitió desde el otro extremo.",
-        "Las patas de las sillas arañaban el suelo. Tenías que salir antes que los demás.",
-        "Nadie dijo nada. Años después todavía recuerdas hacia dónde miraron.",
-        "El sol pasaba entre las persianas de Dirección. Recuerdas que alguna vez te sentiste a salvo aquí."
+        "La profesora pasó lista. Levanté la mano para decirle que se había saltado mi nombre. Siguió leyendo.",
+        "Desde el banco del fondo miraba la puerta. Si me quedaba muy quieto, los de la ronda pasaban de largo.",
+        "Después de clases, ella dejaba su cuaderno rojo en mi mesa. Era su manera de decirme que iba a volver.",
+        "Sonó el timbre dos veces. Desde el otro pasillo, alguien repitió mi nombre. Era su voz.",
+        "Las sillas rasparon el suelo. Todos salieron corriendo. Yo me quedé esperando con el cuaderno en las manos.",
+        "Les pregunté dónde estaba. Todos me dieron la espalda. Pasaron años y todavía me arde la cara.",
+        "En Dirección por fin me escucharon. Ella había dejado una foto. Al dorso, con su letra, decía «Te espero arriba»."
+    };
+    static readonly string[] Guia = {
+        "[1]  Busca rastros de las otras hojas y de las presencias.",
+        "[2]  Pasa desapercibido unos segundos.",
+        "[3]  Recupera la calma lejos de las presencias.",
+        "[4]  Apunta a una pared para distraerlas con un sonido.",
+        "[5]  Avanza de golpe para escapar.",
+        "[6]  Aturde a las presencias cercanas.",
+        "La luz de Dirección te protege. Combina dos habilidades en la mesa."
     };
     static readonly Vector2Int[] Recetas = { new(0, 1), new(4, 5), new(2, 3) };
     static readonly Key[] Teclas = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6,
@@ -54,6 +63,11 @@ public sealed class PrologoUmbral : MonoBehaviour
     readonly bool[] desbloqueada = new bool[9];
     readonly float[] disponible = new float[9];
     PrologoInterfaz interfaz;
+    DespertarEnClase inicio;
+    float tension;
+    public AudioClip latido;
+    AudioSource pulso;
+    public bool Despertando => inicio && inicio.Activo;
     Vignette viñeta;
     ColorAdjustments color;
     int semilla, sector, primeraFusion = -1;
@@ -99,6 +113,13 @@ public sealed class PrologoUmbral : MonoBehaviour
         salida.AlUsar += _ => IntentarSalir();
         interfaz = new PrologoInterfaz(hud.Raiz, hud.fuente);
         foreach (var momento in relato) momento.visto = false;
+        pulso = gameObject.AddComponent<AudioSource>();
+        pulso.clip = latido;
+        pulso.loop = true;
+        pulso.volume = 0;
+        if (latido) pulso.Play();
+        inicio = GetComponent<DespertarEnClase>();
+        if (inicio) inicio.Iniciar(this);
     }
 
     void OnDestroy()
@@ -108,9 +129,15 @@ public sealed class PrologoUmbral : MonoBehaviour
 
     void Update()
     {
-        if (interfaz == null || cerrado) return;
+        if (interfaz == null || cerrado || Despertando) return;
+        interfaz.Animar();
+        if (hud.LecturaAbierta || hud.JuegoTerminado || enMemoria || fusionando)
+        {
+            pulso.volume = 0;
+            if (hud.LecturaAbierta || hud.JuegoTerminado) return;
+        }
         var teclas = Keyboard.current;
-        if (enMemoria || hud.JuegoTerminado) return;
+        if (enMemoria) return;
         if (fusionando)
         {
             if (teclas?.escapeKey.wasPressedThisFrame == true) CerrarFusion();
@@ -137,7 +164,14 @@ public sealed class PrologoUmbral : MonoBehaviour
         else if (enOficina || Time.time < calmoHasta) cordura.ModificarCordura((enOficina ? 12 : 3) * Time.deltaTime);
 
         float desgaste = 1 - cordura.corduraActual / cordura.corduraMaxima;
-        if (viñeta) viñeta.intensity.value = .24f + desgaste * .45f;
+        float peligro = 0;
+        foreach (var sombra in presencias)
+            if (!aSalvo) peligro = Mathf.Max(peligro, (sombra.Alerta ? 1 : .34f) *
+                Mathf.InverseLerp(9,1,Vector3.Distance(posicion,sombra.transform.position)));
+        tension = Mathf.MoveTowards(tension,peligro, Time.deltaTime * (peligro>tension ? 2:.55f));
+        pulso.volume = tension*.7f;
+        pulso.pitch = .86f+tension*.4f;
+        if (viñeta) viñeta.intensity.value = .29f + desgaste * .27f + tension*.085f;
         if (color) color.saturation.value = -12f - desgaste * 58;
         if (ambiente) ambiente.pitch = 1f - desgaste * .25f;
         if (luzPulso) luzPulso.intensity = Mathf.Max(0, pulsoHasta - Time.time) * .45f;
@@ -172,9 +206,16 @@ public sealed class PrologoUmbral : MonoBehaviour
 
     string Pista()
     {
-        if (!desbloqueada[0]) return "Sigue el resplandor al interior de la sala.";
-        if (!restaurado) return "Explora las salas y busca el recuerdo de Dirección.";
-        if (!TodasLasBases()) return "Recorre las salas y despierta las habilidades que faltan.";
+        if (!desbloqueada[0]) return "Mira el cuaderno rojo de tu pupitre y pulsa E.";
+        if (jugador.transform.position.z < 15) return "Sal al pasillo y cruza la reja del patio techado.";
+        int faltan = 0;
+        foreach (var hoja in fragmentos) if (hoja.gameObject.activeSelf) faltan++;
+        if (faltan > 0) {
+            string zona = fragmentos[1].isActiveAndEnabled || fragmentos[2].isActiveAndEnabled ? "la biblioteca" :
+                fragmentos[3].isActiveAndEnabled || fragmentos[4].isActiveAndEnabled ? "la sala 02" : "Inspectoría";
+            return "Hojas del cuaderno   " + (6-faltan) + " / 6     ·     Busca en " + zona + ".";
+        }
+        if (!restaurado) return "Busca la fotografía sobre la mesa de Dirección.";
         if (!AlgunaFusion()) return "Combina dos habilidades en el escritorio de Dirección.";
         return "Cruza el último pasillo hacia la escalera.";
     }
@@ -184,7 +225,8 @@ public sealed class PrologoUmbral : MonoBehaviour
         enMemoria = jugador.Bloqueado = true;
         hud.MostrarAviso(null);
         string titulo = indice == 6 ? "El recuerdo de Dirección" : Nombres[indice];
-        interfaz.Mostrar("Recuerdo", titulo, Memorias[indice], "E / Espacio para volver", ilustraciones[indice]);
+        interfaz.Mostrar(indice==6 ? "LA FOTOGRAFÍA" : "UNA HOJA DEL CUADERNO", titulo, Memorias[indice],
+            Guia[indice] + "     ·     E / Espacio para volver", ilustraciones[indice]);
         if (ambiente) ambiente.volume = .07f;
         if (sonidosMemoria[indice]) sonido.PlayOneShot(sonidosMemoria[indice]);
         yield return new WaitForSecondsRealtime(1.15f);
@@ -201,13 +243,18 @@ public sealed class PrologoUmbral : MonoBehaviour
             oficinaRestaurada.SetActive(true);
             cordura.AgregarRecuerdo("Dirección");
             mesaFusion.gameObject.SetActive(true);
-            Aviso("El recuerdo devuelve luz a Dirección.");
+            interfaz.Pensamiento("Ahora puedo volver aquí si me encuentran.", Time.time+3.8f);
         }
         else
         {
             desbloqueada[indice] = true;
             Aviso(Nombres[indice] + " despierta  [" + (indice + 1) + "]");
-            if (indice == 0) pasoHall.SetActive(false);
+            if (indice == 0) {
+                pasoHall.SetActive(false);
+                siguientePensamiento = Time.time + 5.5f;
+                interfaz.Pensamiento("Es mi letra. Faltan cinco hojas. Alguien las arrancó.",siguientePensamiento);
+                if(campana) sonido.PlayOneShot(campana,.35f);
+            }
         }
         objeto.gameObject.SetActive(false);
         enMemoria = jugador.Bloqueado = false;
@@ -335,6 +382,7 @@ public sealed class PrologoUmbral : MonoBehaviour
         cerrado = jugador.Bloqueado = true;
         hud.MostrarAviso(null);
         if (ambiente) ambiente.Stop();
+        pulso.Stop();
         if (vozFinal) sonido.PlayOneShot(vozFinal);
         interfaz.Mostrar("", "", "", "", null);
         yield return new WaitForSecondsRealtime(vozFinal ? vozFinal.length + .2f : 2f);

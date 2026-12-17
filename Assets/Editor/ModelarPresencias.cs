@@ -52,7 +52,7 @@ public static class ModelarPresencias
             paño = Material("Paño de solapa", "Paño", new(.88f,.91f,1), .19f, .85f);
             fibra = Material("Canto del abrigo", "Lana", new(.48f,.52f,.58f), .25f, .92f);
             iris = Material("Reflejo en los ojos", null, new(.47f,.52f,.58f), .45f, 0);
-            iris.SetColor("_EmissionColor",new Color(.28f,.34f,.43f)*1.05f);
+            iris.SetColor("_EmissionColor",new Color(.53f,.66f,.84f)*1.82f);
             iris.EnableKeyword("_EMISSION");
             iris.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
             EditorUtility.SetDirty(iris);
@@ -75,7 +75,7 @@ public static class ModelarPresencias
                     new(lado*.27f,.13f,.04f,.27f,.30f),new(lado*.25f,.43f,-.02f,.29f,.35f,.19f*lado),
                     new(lado*.26f,.70f,.06f,.32f,.37f,.095f*lado),new(lado*.22f,.91f,.025f,.31f,.36f,-.11f*lado),
                     new(lado*.205f,1.29f,.02f,.43f,.46f,.05f*lado));
-                Bota(cuerpo,"Bota"+s,lado*.28f,.05f,.33f,.51f);
+                Bota(cuerpo,"Bota"+s,lado*.28f,.009f,.33f,.51f);
                 Volumen(cuerpo,"Hombro quebrado"+s,borde,
                     new(lado*.59f,1.90f+delta,-.10f,.32f,.48f),new(lado*.80f,2.17f+delta,-.10f,.43f,.60f,-.24f*lado),
                     new(lado*.69f,2.37f+delta,-.12f,.46f,.48f,-.35f*lado),new(lado*.49f,2.48f,-.11f,.36f,.28f,-.22f*lado));
@@ -113,7 +113,7 @@ public static class ModelarPresencias
                 string s = lado < 0 ? " izquierdo" : " derecho";
                 Volumen(cuerpo,"Pantalón"+s,paño,new(lado*.117f,.12f,.014f,.103f,.117f),new(lado*.121f,.48f,-.02f,.124f,.13f,.17f*lado),
                         new(lado*.13f,.79f,0,.17f,.18f),new(lado*.13f,1.15f,-.02f,.18f,.20f));
-                Bota(cuerpo,"Zapato"+s,lado*.117f,.035f,.15f,.30f);
+                Bota(cuerpo,"Zapato"+s,lado*.117f,.009f,.15f,.30f);
                 Volumen(cuerpo,"Manga"+s,lana,new(lado*.302f,.73f+delta,.13f,.145f,.23f,.16f*lado),
                         new(lado*.34f,1.15f+delta,.07f,.118f,.17f,-.21f*lado),new(lado*.29f,1.44f,-.07f,.147f,.20f,.20f*lado),
                         new(lado*.27f,1.76f,-.025f,.213f,.235f),new(lado*.205f,1.96f,-.01f,.235f,.255f,-.15f*lado));
@@ -141,10 +141,17 @@ public static class ModelarPresencias
             Panel(padre,"Vacío del rostro",cara,ei,di,ci,bi,ai);
             if (doble)
             {
-                Caja(padre,"Ojo izquierdo",iris,new(-.046f,.051f,.213f),new(.023f,.013f,.007f),Quaternion.Euler(0,0,-10));
-                Caja(padre,"Ojo derecho",iris,new(.049f,.054f,.213f),new(.021f,.013f,.007f),Quaternion.Euler(0,0,8));
+                for(int s=-1;s<=1;s+=2)
+                {
+                    float x=.048f*s;
+                    Panel(padre,s<0?"Ojo izquierdo":"Ojo derecho",iris,
+                        new(x-.0135f*s,.05f,.218f),new(x-.003f*s,.057f,.218f),
+                        new(x+.014f*s,.059f,.218f),new(x+.004f*s,.049f,.218f),
+                        new(x-.004f*s,.048f,.218f));
+                }
             }
-            else Caja(padre,"Rendija irregular",iris,new(.023f,.006f,.213f),new(.098f,.011f,.007f),Quaternion.Euler(0,0,-22));
+            else Panel(padre,"Rendija irregular",iris,new(-.048f,.04f,.222f),new(.014f,.013f,.222f),
+                new(.078f,-.029f,.222f),new(.012f,.001f,.222f));
         }
 
         void Bota(Transform padre,string nombre,float x,float y,float ancho,float fondo) =>

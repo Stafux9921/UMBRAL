@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-public static class MontarPrologo
+public static partial class MontarPrologo
 {
     const string Escena = "Assets/Scenes/PrologoUmbral.unity";
     const string Recursos = "Assets/Prologo";
@@ -47,7 +47,15 @@ public static class MontarPrologo
         Componente<Tonemapping>(perfil).mode.Override(TonemappingMode.ACES);
         Componente<Vignette>(perfil).intensity.Override(.24f);
         var correccion = Componente<ColorAdjustments>(perfil);
-        correccion.saturation.Override(-12); correccion.postExposure.Override(.18f);
+        correccion.saturation.Override(-12); correccion.postExposure.Override(.42f);
+        correccion.contrast.Override(6);
+        var halo = Componente<Bloom>(perfil);
+        halo.threshold.Override(.72f); halo.intensity.Override(.44f);
+        halo.scatter.Override(.75f); halo.highQualityFiltering.Override(true);
+        var grano=Componente<FilmGrain>(perfil);
+        grano.type.Override(FilmGrainLookup.Medium1);
+        grano.intensity.Override(.19f); grano.response.Override(.71f);
+        Componente<Vignette>(perfil).smoothness.Override(.39f);
         EditorUtility.SetDirty(perfil);
         AssetDatabase.SaveAssets();
         return perfil;
@@ -61,7 +69,7 @@ public static class MontarPrologo
         return componente;
     }
 
-    sealed class MontarPrologoEscena
+    sealed partial class MontarPrologoEscena
     {
         Material pared, piso, marco, vidrio, madera, carbón, foco, azulejo, papel, tibio, cielorraso, junta;
         PavimentoUmbral superficies;
@@ -74,49 +82,50 @@ public static class MontarPrologo
             AssetDatabase.Refresh();
             var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             superficies = new PavimentoUmbral();
-            pared = Material("Enlucido ceniza", "C0C0BE", .21f, textura: "Hormigón", relieve: 1.35f);
-            azulejo = Material("Zócalo escuela", "93949B", .35f, textura: "Acero", relieve: .9f);
-            piso = Material("Baldosa húmeda", "C0C3C5", .54f, textura: "Pizarra", relieve: .75f);
+            pared = Material("Enlucido ceniza", "B4B7B7", .23f, textura: "Estuco", relieve: .88f);
+            pared.SetTextureScale("_BaseMap",new Vector2(.43f,.43f));
+            azulejo = Material("Zócalo escuela", "4A6463", .35f, textura: "Estuco", relieve: .69f);
+            azulejo.SetTextureScale("_BaseMap",new Vector2(.52f,.52f));
+            piso = Material("Baldosa húmeda", "939695", .54f, textura: "Pizarra", relieve: .91f);
             marco = Material("Acero gastado", "9FA8AD", .32f, textura: "Acero", relieve: 1.1f);
             cielorraso = Material("Placa del cielorraso", "999C9C", .16f, textura:"Hormigón", relieve:.9f);
             junta = Material("Mortero de juntas", "54575B", .13f, textura: "Hormigón", relieve: .4f);
-            vidrio = Material("Vidrio opaco", "98B4CC", .72f, "63819C", .58f, textura:"Vidrio", relieve: 1.5f);
+            vidrio = Material("Vidrio opaco", "A6B3BD", .53f, "91ADC4", 1.85f, textura:"Vidrio", relieve: .6f);
             vidrio.SetTexture("_EmissionMap",vidrio.GetTexture("_BaseMap"));
             EditorUtility.SetDirty(vidrio);
-            madera = Material("Madera escolar", "5D554B", .24f);
+            madera = Material("Madera escolar", "CCBDAE", .39f, textura:"Roble", relieve:.52f);
             carbón = Material("Carbón", "131822", .12f);
             foco = Material("Fluorescente", "97A4AA", .28f, "C7D8E5", 2.8f);
             tibio = Material("Recuerdo cálido", "958068", .25f);
             papel = Material("Papel recordado", "D6AA72", .33f, "CFA46B", .48f);
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.26f, .27f, .284f);
+            RenderSettings.ambientLight = new Color(.235f, .259f, .281f);
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(.105f, .121f, .142f);
+            RenderSettings.fogColor = new Color(.151f, .18f, .206f);
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = .032f;
+            RenderSettings.fogDensity = .069f;
+            MaterialesAula();
 
             arquitectura = Grupo("01  Pasillo Oeste y sala inicial");
             Piso(0, 7.5f, 4.8f, 17);
             Piso(-6.2f, 9, 7.6f, 8);
             MuroConVentanas(-2.4f, -1, 7.75f, 1, .95f,3.47f); MuroConVentanas(-2.4f, 10.25f, 16, 1, 14.10f);
             MuroX(2.4f, -1, 16); MuroZ(-1, -2.4f, 2.4f);
-            MuroX(-10, 5, 13); MuroZ(5, -10, -2.4f); MuroZ(13, -10, -2.4f);
+            MuroX(-10, 5, 13); MuroZ(13, -10, -2.4f);
+            VentanalesSala();
             Luz(new(0, 2.85f, 2), 6, 0.75f); Luz(new(0, 2.85f, 8), 7, 1.25f); Luz(new(0, 2.85f, 14), 8, .95f);
             for (int z = 2; z <= 12; z += 2)
             {
                 Caja("Casillero", arquitectura, new(2.09f, 1.07f, z), new(.51f, 2.12f, .82f), marco);
-                Caja("Ranura", arquitectura, new(1.827f, 1.57f, z), new(.02f, .04f, .47f), vidrio, false);
+                Taquilla(z);
                 Caja("Manilla", arquitectura, new(1.80f, 1.02f, z+.14f), new(.063f, .09f, .035f), carbón, false);
             }
-            Caja("Gota de luz desde la sala", arquitectura, new(-2.17f, .085f, 9.35f), new(.04f,.065f,.78f), vidrio, false);
             Luz(new(-2.74f,.64f,9.1f), 4.25f, 1.6f, true, false);
             NotaDePaso("Circular de portería", new(1.817f, 1.28f, 4.07f), 90,
-                "PORTERÍA · ÚLTIMO TURNO\n\nAl oír el timbre, dejar la sala 01 entreabierta. Hay alguien que siempre vuelve a buscar su cuaderno.");
+                "PORTERÍA · ÚLTIMO TURNO\n\nAl oír el timbre, dejar la sala 01 entreabierta. Si alguien pregunta por el cuaderno rojo, las hojas sueltas quedaron en la biblioteca, la sala 02 e Inspectoría.");
             Letrero("SALA  01", new(-2.3f, 2.57f, 9), 270);
-            Caja("Pizarra", arquitectura, new(-9.79f, 1.56f, 9.3f), new(.13f, 1.25f, 4.0f), carbón);
-            Luz(new(-6.3f, 2.44f, 9), 7.6f, 2.5f, true, false);
-            Pupitre(-5.7f, 9); Pupitre(-7.15f, 6.4f); Pupitre(-5.1f, 11.3f); Pupitre(-8.1f, 11.1f);
-            var entrada = Fragmento("Nota en el cuaderno tibio", new(-5.7f, .83f, 9));
+            SalaInicial();
+            var entrada = Cuaderno();
             var bloqueoHall = Reja("Reja del hall",15.8f,4.75f);
 
             arquitectura = Grupo("02  Hall central y salas");
@@ -149,11 +158,13 @@ public static class MontarPrologo
             var bibliotecaB = Fragmento("Fragmento de biblioteca B", new(-15, .88f, 27.7f));
             var salaA = Fragmento("Fragmento de sala A", new(14, .88f, 21.2f));
             var salaB = Fragmento("Fragmento de sala B", new(15, .88f, 27.7f));
-            NotaDePaso("Aviso del patio", new(-8f,1.55f,31.89f), 180,
+            NotaDePaso("Aviso del patio", new(-8f,1.55f,31.89f), 0,
                 "AVISO A LOS CURSOS\n\nDurante el recreo, eviten el patio techado si el inspector está haciendo la ronda. Si lo oyen detenerse, esperen a que vuelva a caminar.");
             var sucesoA = Caja("Hoja suspendida", arquitectura, new(-14, 1.8f, 25.8f), new(.37f, .02f, .54f), tibio, false);
             sucesoA.localRotation = Quaternion.Euler(22, 24, -28);
-            var sucesoB = Caja("Silla suspendida", arquitectura, new(16.15f, 1.6f, 25.2f), new(.44f, .71f, .51f), madera, false);
+            var sucesoB = Silla(16.15f,25.2f);
+            sucesoB.name="Silla suspendida";
+            sucesoB.localPosition+=Vector3.up*1.3f;
             sucesoB.localRotation = Quaternion.Euler(34, 22, 30);
 
             arquitectura = Grupo("03  Inspectoría y Dirección");
@@ -196,6 +207,10 @@ public static class MontarPrologo
             NotaDePaso("Nota arrugada junto a la escalera", new(-1.88f,1.55f,49.4f), -90,
                 "SI TODAVÍA ESTÁS AQUÍ\n\nSube despacio. Se alcanza a oír el patio desde el primer descanso.");
             var salida = Fragmento("El umbral", new(0, 2.12f, 58.55f), "[E] Escuchar al otro lado");
+            foreach(var malla in salida.GetComponentsInChildren<MeshRenderer>()) malla.enabled=false;
+            Caja("Puerta al descanso",arquitectura,new(0,1.81f,58.826f),new(1.96f,1.59f,.071f),madera,false);
+            Caja("Rendija bajo la puerta",arquitectura,new(0,1.132f,58.771f),new(1.91f,.029f,.021f),foco,false);
+            Caja("Tirador",arquitectura,new(.74f,1.91f,58.72f),new(.206f,.043f,.089f),marco,false);
             salida.repetible = true;
             salida.transform.localScale = new Vector3(1.3f, 1.8f, .08f);
 
@@ -203,7 +218,8 @@ public static class MontarPrologo
             var hall = Presencia("Vigilante del hall", new(-2.75f, 0, 24), true, new[] { new Vector3(-4, 0, 22), new Vector3(4, 0, 22), new Vector3(4, 0, 27), new Vector3(-4, 0, 27) });
             var oficinas = Presencia("Figura de Inspectoría", new(.95f, 0, 38), false, new[] { new Vector3(.95f, 0, 34), new Vector3(.95f, 0, 39.5f), new Vector3(.95f, 0, 44.5f), new Vector3(-.8f, 0, 41) });
             var pl = Grupo("Jugador");
-            pl.position = new Vector3(0, .05f, 1.15f);
+            pl.position = new Vector3(-4.65f, .02f, 9);
+            pl.rotation = Quaternion.Euler(0,-90,0);
             var ctl = pl.gameObject.AddComponent<CharacterController>();
             ctl.radius = .29f; ctl.height = 1.75f; ctl.center = new Vector3(0, .88f, 0); ctl.stepOffset = .27f;
             var cámara = Grupo("Main Camera", pl);
@@ -211,7 +227,10 @@ public static class MontarPrologo
             cámara.tag = "MainCamera";
             var vista = cámara.gameObject.AddComponent<Camera>();
             vista.clearFlags = CameraClearFlags.SolidColor; vista.backgroundColor = RenderSettings.fogColor;
-            vista.nearClipPlane = .045f; vista.fieldOfView = 70;
+            vista.nearClipPlane = .028f; vista.fieldOfView = 70;
+            vista.allowHDR = true;
+            vista.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            cámara.gameObject.AddComponent<ReflejoUmbral>();
             vista.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             cámara.gameObject.AddComponent<AudioListener>();
             var jugador = pl.gameObject.AddComponent<JugadorPrimeraPersona>();
@@ -229,17 +248,18 @@ public static class MontarPrologo
             director.oficinaOscura = oscura.gameObject; director.oficinaRestaurada = restaurada.gameObject;
             director.sucesos = new[] { sucesoA.gameObject, sucesoB.gameObject };
             director.relato = new[] {
-                Momento(new(0,0,1.4f), 2.4f, "Sentiste pasar días, luego semanas, meses y finalmente años."),
-                Momento(new(0,0,7.0f), 3.1f, "El timbre suena como si viniera de muy lejos. Quedó una sala entreabierta.", true),
-                Momento(new(-5.8f,0,9), 3.2f, "Ese pupitre está tibio. Todo lo demás se siente muerto."),
+                Momento(new(-4.6f,0,9), 3f, "Alguien borró mi nombre del cuaderno. Ni siquiera puedo recordarlo."),
+                Momento(new(0,0,8.9f), 3.5f, "¿Cuánto tiempo dormí? Hay años de polvo en los casilleros.", true),
+                Momento(new(0,0,14), 2.7f, "La última vez que la vi, iba hacia Dirección."),
                 Momento(new(0,0,18.1f), 3.8f, "Hay algo en el patio techado. Escucha cómo arrastra los pies."),
                 Momento(new(0,0,34.4f), 3.5f, "Inspectoría. Al otro lado del vidrio, alguien dejó de moverse."),
                 Momento(new(5,0,42.1f), 3.2f, "Reconoces la oficina, aunque no recuerdas haber entrado nunca."),
                 Momento(new(0,0,51.9f), 3.3f, "Los pasos se quedaron atrás. Ahora parece que alguien te llama.")
             };
-            director.puntosSeguros = new[] { Punto("Inicio", pl.position), Punto("Entrada al hall", new(0,.05f,17.5f)),
+            director.puntosSeguros = new[] { Punto("Inicio", pl.position,-90), Punto("Entrada al hall", new(0,.05f,17.5f)),
                 Punto("Sector administrativo", new(0,.05f,32.7f)), Punto("Refugio Dirección", new(5.1f,.05f,42.1f), -90) };
-            director.ilustraciones = Enumerable.Range(0, 7).Select(i => AssetDatabase.LoadAssetAtPath<Texture2D>(Recursos + "/Recuerdos/Recuerdo" + i + ".png")).ToArray();
+            director.ilustraciones = Enumerable.Range(0, 7).Select(i => AssetDatabase.LoadAssetAtPath<Texture2D>(Recursos + "/Recuerdos/Hoja" + i + ".png")).ToArray();
+            DetallesEscuela(director);
             director.sonidosMemoria = Enumerable.Range(0, 7).Select(i => Clip("Memoria" + i)).ToArray();
             director.campana = Clip("Campana"); director.vozFinal = Clip("VozFinal");
             director.ambiente = director.gameObject.AddComponent<AudioSource>();
@@ -264,6 +284,16 @@ public static class MontarPrologo
             var losa = Caja("Losa y mortero", arquitectura, new(x, -.13f, z), new(ancho, .24f, fondo), junta);
             losa.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;
             superficies.ColocarBaldosas(arquitectura,x,z,ancho,fondo,piso);
+            losa.gameObject.layer=4;
+            var baldosas=arquitectura.GetChild(arquitectura.childCount-1);
+            baldosas.gameObject.layer=4;
+            var charco=Grupo("Humedad entre juntas",baldosas);
+            charco.gameObject.layer=4;
+            charco.localPosition=new(0,.001f,0);
+            charco.gameObject.AddComponent<MeshFilter>().sharedMesh=baldosas.GetComponent<MeshFilter>().sharedMesh;
+            var superficie=charco.gameObject.AddComponent<MeshRenderer>();
+            superficie.sharedMaterial=agua;
+            superficie.shadowCastingMode=ShadowCastingMode.Off;
             if (!techo) return;
             Caja("Losa superior", arquitectura, new(x, 3.23f, z), new(ancho, .27f, fondo), cielorraso);
             for (float d = -fondo/2 + .6f; d < fondo/2; d += 1.22f)
@@ -389,7 +419,7 @@ public static class MontarPrologo
             luz.transform.localPosition = new(lado*.28f,alto*.7f,.008f);
             luz.transform.rotation = Quaternion.LookRotation(new Vector3(lado,-.56f,.024f));
             luz.type=LightType.Spot; luz.color=new Color(.79f,.84f,.90f);
-            luz.range=5.2f; luz.intensity=2.25f; luz.spotAngle=106f; luz.innerSpotAngle=41;
+            luz.range=6.8f; luz.intensity=5.1f; luz.spotAngle=114f; luz.innerSpotAngle=55;
         }
 
         void Luz(Vector3 pos, float alcance, float intensidad, bool cálida = false, bool tubo = true)
@@ -407,7 +437,14 @@ public static class MontarPrologo
             light.transform.position = pos;
             light.type = LightType.Point; light.range = alcance; light.intensity = intensidad;
             light.color = cálida ? new Color(1,.67f,.39f) : new Color(.80f,.86f,.96f);
-            if (tubo) light.shadows = LightShadows.Soft;
+            if (tubo)
+            {
+                light.type=LightType.Spot; light.transform.rotation=Quaternion.Euler(90,0,0);
+                light.spotAngle=121;light.innerSpotAngle=64;
+                light.intensity=intensidad*2.35f;
+                light.shadows=LightShadows.Soft;
+                light.shadowStrength=.87f;
+            }
             if (tubo && pos.z < 15 && pos.z > 4) light.gameObject.AddComponent<LuzParpadeante>();
         }
 
@@ -426,7 +463,9 @@ public static class MontarPrologo
             var caja = Caja("Placa", placa, Vector3.zero, new(1.42f,.26f,.048f), marco, false);
             var texto = Grupo("Texto", caja.parent).gameObject.AddComponent<TextMeshPro>();
             texto.transform.localPosition = new Vector3(0,0,-.033f);
-            texto.text = nombre; texto.fontSize = 2.75f; texto.color = new Color(.81f,.85f,.87f);
+            texto.text = nombre; texto.fontSize = nombre.Length>11?1.62f:2.15f;
+            texto.textWrappingMode=TextWrappingModes.NoWrap;
+            texto.color = new Color(.77f,.79f,.78f);
             texto.alignment = TextAlignmentOptions.Center;
             texto.rectTransform.sizeDelta = new Vector2(1.39f,.23f);
         }
@@ -449,7 +488,7 @@ public static class MontarPrologo
         void NotaDePaso(string nombre, Vector3 pos, float giro, string texto)
         {
             var nota = Fragmento(nombre, pos, "[E] " + nombre);
-            nota.transform.localRotation = Quaternion.Euler(90,giro,0);
+            nota.transform.localRotation = Quaternion.Euler(-90,giro,0);
             nota.textoLectura = texto;
             nota.cambioCordura = 4;
         }

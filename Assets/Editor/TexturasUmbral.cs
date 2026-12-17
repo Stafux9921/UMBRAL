@@ -20,6 +20,36 @@ public static class TexturasUmbral
         return Escuela.Length + Presencias.Length;
     }
 
+    public static void PrepararAula(string ruta)
+    {
+        var nombres=new[]{"Estuco","Roble","Tiza","Diario mural"};
+        EscribirAtlas(Path.Combine(ruta,"MaterialesAula.png"),nombres);
+        for(int hoja=0;hoja<2;hoja++)
+        {
+            var atlas = new Texture2D(2,2,TextureFormat.RGB24,false);
+            atlas.LoadImage(File.ReadAllBytes(Path.Combine(ruta,hoja==0?"MemoriaA.png":"MemoriaB.png")));
+            int w=atlas.width/2, h=atlas.height/2;
+            for(int i=0; i<4; i++)
+            {
+                var arte = new Texture2D(w-10,h-10,TextureFormat.RGB24,false);
+                arte.SetPixels(atlas.GetPixels(i%2*w+5,i<2?h+5:5,w-10,h-10));
+                File.WriteAllBytes("Assets/Prologo/Recuerdos/Hoja"+(4*hoja+i)+".png",arte.EncodeToPNG());
+                Object.DestroyImmediate(arte);
+            }
+            Object.DestroyImmediate(atlas);
+        }
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        foreach(var nombre in nombres) Importar(nombre,false);
+        for(int i=0;i<8;i++)
+        {
+            var imp=(TextureImporter)AssetImporter.GetAtPath("Assets/Prologo/Recuerdos/Hoja"+i+".png");
+            imp.npotScale=TextureImporterNPOTScale.None;
+            imp.textureCompression=TextureImporterCompression.Uncompressed;
+            imp.mipmapEnabled=false;
+            imp.SaveAndReimport();
+        }
+    }
+
     static void EscribirAtlas(string archivo, string[] superficies)
     {
         var atlas = new Texture2D(2, 2, TextureFormat.RGB24, false);
@@ -52,6 +82,7 @@ public static class TexturasUmbral
             float bordeV = Mathf.Clamp01((.10f - Mathf.Min(v,1-v))/.10f) * .5f;
             Color opuesto = Color.Lerp(cuadrante(u,1-v), cuadrante(1-u,1-v), bordeU);
             color = Color.Lerp(Color.Lerp(color,cuadrante(1-u,v),bordeU),opuesto,bordeV);
+            if(nombre=="Tiza" || nombre=="Diario mural") color=cuadrante(u,v);
             if (nombre == "Pizarra")
             {
                 float distancia = Mathf.Min(Mathf.Min(u,1-u),Mathf.Min(v,1-v));

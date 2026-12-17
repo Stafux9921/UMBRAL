@@ -1,0 +1,25 @@
+[Script Info]
+Title: UMBRAL
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Recuerdo,Georgia,51,&H00E8F1FA,&H00FFFFFF,&H80060000,&H66040000,0,-1,0,0,100,100,1.1,0,1,1.5,2,2,85,85,121,1
+Style: Nombre,Baskerville Old Face,186,&H00D1E1E9,&H00FFFFFF,&H80000000,&HAA000000,0,0,0,0,100,100,42,0,1,0,3,5,0,0,0,1
+Style: Capitulo,Calibri Light,36,&H0094B6CB,&H00FFFFFF,&H00000000,&HA0000000,0,0,0,0,100,100,19,0,1,0,1,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:02.39,0:00:05.00,Recuerdo,,0,0,0,,{\fad(460,330)}¿Me quedé dormido en clase?
+Dialogue: 0,0:00:05.78,0:00:09.31,Recuerdo,,0,0,0,,{\fad(550,420)}Estaban todos aquí. ¿Dónde se fueron?
+Dialogue: 0,0:00:11.81,0:00:14.00,Recuerdo,,0,0,0,,{\fad(200,70)}La profesora pasó lista.
+Dialogue: 0,0:00:14.30,0:00:17.70,Recuerdo,,0,0,0,,{\fad(300,470)}Se saltó mi nombre.
+Dialogue: 0,0:00:22.80,0:00:25.77,Recuerdo,,0,0,0,,{\fad(320,290)}Entonces oí su voz.
+Dialogue: 0,0:00:28.60,0:00:30.93,Recuerdo,,0,0,0,,{\fad(210,155)}«Te espero arriba».
+Dialogue: 0,0:00:34.55,0:00:39.44,Nombre,,0,0,0,,{\pos(980,511)\fad(840,700)\fscx96\fscy96\t(0,4750,1,\fscx104\fscy104)}UMBRAL
+Dialogue: 0,0:00:35.31,0:00:39.17,Capitulo,,0,0,0,,{\pos(969,645)\fad(700,550)}PRÓLOGO

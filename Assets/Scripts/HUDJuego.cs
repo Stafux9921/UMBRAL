@@ -53,7 +53,7 @@ public class HUDJuego : MonoBehaviour
         var escala = canvasGO.GetComponent<CanvasScaler>();
         escala.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         escala.referenceResolution = new Vector2(1920, 1080);
-        escala.matchWidthOrHeight = 0.5f;
+        escala.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         raiz = (RectTransform)canvasGO.transform;
 
         CrearEventSystem();
@@ -72,7 +72,7 @@ public class HUDJuego : MonoBehaviour
         mensaje.fontStyle = FontStyles.Italic;
 
         textoAviso = CrearTexto(raiz, "AvisoInteraccion", "", 30, TextAlignmentOptions.Center,
-                                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 220), new Vector2(1200, 50));
+                                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 165), new Vector2(1200, 50));
         textoAviso.gameObject.SetActive(false);
 
         textoGrande = CrearTexto(raiz, "MensajeGrande", "", 46, TextAlignmentOptions.Center,
@@ -152,6 +152,7 @@ public class HUDJuego : MonoBehaviour
     {
         MostrarAviso(null);
         textoLectura.text = texto;
+        panelLectura.transform.SetAsLastSibling();
         panelLectura.SetActive(true);
     }
 
@@ -195,6 +196,7 @@ public class HUDJuego : MonoBehaviour
         textoGrande.gameObject.SetActive(false);
 
         textoMotivo.text = motivo;
+        panelMuerte.transform.SetAsLastSibling();
         panelMuerte.SetActive(true);
         Destello(new Color(0.6f, 0f, 0f, 1f), 1.2f);
 
@@ -234,7 +236,7 @@ public class HUDJuego : MonoBehaviour
                                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 900));
         hoja.rectTransform.localRotation = Quaternion.Euler(0, 0, -2f);
 
-        textoLectura = CrearTexto(hoja.rectTransform, "TextoNota", "", 64, TextAlignmentOptions.Center,
+        textoLectura = CrearTexto(hoja.rectTransform, "TextoNota", "", 39, TextAlignmentOptions.Center,
                                   Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         textoLectura.rectTransform.offsetMin = new Vector2(60, 60);
         textoLectura.rectTransform.offsetMax = new Vector2(-60, -60);
@@ -284,7 +286,7 @@ public class HUDJuego : MonoBehaviour
         panelMuerte = panel.gameObject;
         var rt = panel.rectTransform;
 
-        var titulo = CrearTexto(rt, "Titulo", "HAS MUERTO", 120, TextAlignmentOptions.Center,
+        var titulo = CrearTexto(rt, "Titulo", "QUIEBRE", 112, TextAlignmentOptions.Center,
                                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1600, 160));
         titulo.color = colorPeligro;
         titulo.fontStyle = FontStyles.Bold;

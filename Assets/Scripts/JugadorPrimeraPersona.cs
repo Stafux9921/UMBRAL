@@ -143,6 +143,12 @@ public class JugadorPrimeraPersona : MonoBehaviour
         camaraJugador.localRotation = Quaternion.Euler(rotacionVertical, 0f, 0f);
     }
 
+    public void FijarInclinacion(float grados)
+    {
+        rotacionVertical = grados;
+        camaraJugador.localRotation = Quaternion.Euler(grados,0,0);
+    }
+
     void Mirar()
     {
         if (Cursor.lockState != CursorLockMode.Locked || camaraJugador == null) return;
@@ -204,14 +210,23 @@ public class JugadorPrimeraPersona : MonoBehaviour
         controller.Move((mover + Vector3.up * velocidadCaida) * Time.deltaTime);
     }
 
+    readonly RaycastHit[] impactos = new RaycastHit[16];
+
     void DetectarInteraccion()
     {
         ObjetoInteractuable objeto = null;
-        if (camaraJugador != null &&
-            Physics.Raycast(camaraJugador.position, camaraJugador.forward, out RaycastHit golpe,
-                            distanciaInteraccion, ~0, QueryTriggerInteraction.Collide))
+        if (camaraJugador != null)
         {
-            objeto = golpe.collider.GetComponentInParent<ObjetoInteractuable>();
+            int n = Physics.RaycastNonAlloc(camaraJugador.position, camaraJugador.forward, impactos,
+                                             distanciaInteraccion, ~0, QueryTriggerInteraction.Collide);
+            float cerca = float.PositiveInfinity;
+            for (int i=0; i<n; i++)
+            {
+                var golpe = impactos[i];
+                if (golpe.distance >= cerca || golpe.collider.transform.IsChildOf(transform)) continue;
+                cerca = golpe.distance;
+                objeto = golpe.collider.GetComponentInParent<ObjetoInteractuable>();
+            }
         }
 
         if (hud != null) hud.MostrarAviso(objeto != null ? objeto.mensajeAlMirar : null);

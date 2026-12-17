@@ -12,10 +12,14 @@ public sealed class PresenciaPrologo : MonoBehaviour
     Vector3 origen, objetivoEco, ultimaPosicion;
     Quaternion orientacion;
     int punto, sentido;
-    float sospecha, pausa, distraidaHasta, aturdidaHasta, siguientePaso;
+    float sospecha, pausa, distraidaHasta, aturdidaHasta;
+    public GestoPresencia Gesto { get; private set; }
+
+    void LateUpdate() => Gesto?.Avanzar(Alerta, Time.time < aturdidaHasta);
 
     void Awake()
     {
+        Gesto = new GestoPresencia(cuerpo,pisadas);
         origen = transform.position;
         orientacion = transform.rotation;
         ultimaPosicion = origen;
@@ -83,12 +87,6 @@ public sealed class PresenciaPrologo : MonoBehaviour
             {
                 transform.position = Vector3.MoveTowards(transform.position, transform.position + desplazamiento,
                                                           paso * (Alerta ? 1.48f : 1f) * dt);
-                if (cuerpo != null) cuerpo.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(tiempo * 7) * 2);
-                if (pisadas && tiempo >= siguientePaso)
-                {
-                    pisadas.Play();
-                    siguientePaso = tiempo + (Alerta ? .41f : .66f);
-                }
             }
         }
 
